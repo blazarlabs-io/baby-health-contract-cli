@@ -25,5 +25,5 @@ npm run build
 have to install Yarn because of npm doesn't support the "workspace:"
 
 ```
-npm run build
+yean build
 ```

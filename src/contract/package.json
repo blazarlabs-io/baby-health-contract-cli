@@ -1,9 +1,9 @@
 {
-  "name": "@baby-health/contract",
+  "name": "@midnight-ntwrk/baby-contract",
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "compact": "compactc src/main.compact ./src/managed/main",
+    "compact": "compactc src/baby.compact ./src/managed/baby",
     "build": "rm -rf dist && ./node_modules/.bin/tsc --project tsconfig.build.json",
     "test": "jest"
   },
