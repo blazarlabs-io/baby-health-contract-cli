@@ -1,0 +1,24 @@
+{
+  "name": "baby-health",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "contract",
+    "health-cli"
+  ],
+  "dependencies": {
+    "@midnight-ntwrk/compact-runtime": "^0.7.1",
+    "@midnight-ntwrk/ledger": "3.0.6",
+    "@midnight-ntwrk/midnight-js-contracts": "1.0.0",
+    "@midnight-ntwrk/midnight-js-http-client-proof-provider": "1.0.0",
+    "@midnight-ntwrk/midnight-js-indexer-public-data-provider": "1.0.0",
+    "@midnight-ntwrk/midnight-js-level-private-state-provider": "1.0.0",
+    "@midnight-ntwrk/midnight-js-network-id": "1.0.0",
+    "@midnight-ntwrk/midnight-js-types": "1.0.0",
+    "@midnight-ntwrk/wallet": "4.0.0",
+    "@midnight-ntwrk/wallet-api": "4.0.0",
+    "midnight-cli": "^1.0.7"
+  },
+  "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e"
+}

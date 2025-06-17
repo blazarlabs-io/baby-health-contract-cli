@@ -1,0 +1,19 @@
+{
+  "name": "@baby-health/contract",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "compact": "compactc src/main.compact ./src/managed/main",
+    "build": "rm -rf dist && ./node_modules/.bin/tsc --project tsconfig.build.json",
+    "test": "jest"
+  },
+  "dependencies": {
+    "@midnight-ntwrk/compact-runtime": "^0.7.0"
+  },
+  "devDependencies": {
+    "@types/jest": "^29.5.11",
+    "@types/node": "^22.10.2",
+    "jest": "^30.0.0",
+    "typescript": "^5.2.2"
+  }
+}
