@@ -7,10 +7,10 @@
   "scripts": {
     "build": "rm -rf dist && ./node_modules/.bin/tsc --project tsconfig.build.json",
     "start": "node --experimental-specifier-resolution=node dist/index.js",
-    "test": "jest",
+    "test": "yarn test-api",
+    "test-api": "docker compose -f standalone.yml pull && DEBUG='testcontainers' NODE_OPTIONS='--experimental-vm-modules --max-old-space-size=8192' jest --passWithNoTests --detectOpenHandles --forceExit -c jest.api.config.ts",
     "testnet-remote": "node --experimental-specifier-resolution=node dist/testnet-remote.js",
-    "testnet-local": "node --experimental-specifier-resolution=node dist/testnet-local.js",
-    "testnet-remote-ps": "node --experimental-specifier-resolution=node dist/testnet-remote-start-proof-server.js"
+    "testnet-local": "node --experimental-specifier-resolution=node dist/testnet-local.js"  
   },
   "dependencies": {
     "@midnight-ntwrk/baby-contract": " ",
@@ -25,6 +25,9 @@
     "@types/jest": "^29.5.11",
     "@types/node": "^22.10.2",
     "@types/ws": "^8.5.9",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.1.2",
+    "ts-node": "^10.9.2",
     "typescript": "^5.2.2"
   }
 }
