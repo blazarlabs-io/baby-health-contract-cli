@@ -13,7 +13,7 @@
     "testnet-remote-ps": "node --experimental-specifier-resolution=node dist/testnet-remote-start-proof-server.js"
   },
   "dependencies": {
-    "@midnight-ntwrk/baby-contract": "workspace:*",
+    "@midnight-ntwrk/baby-contract": " ",
     "@midnight-ntwrk/midnight-js-contracts": "^2.0.0",
     "@midnight-ntwrk/wallet": "4.0.0",
     "@midnight-ntwrk/wallet-api": "4.0.0",

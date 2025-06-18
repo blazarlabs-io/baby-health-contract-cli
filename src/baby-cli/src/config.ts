@@ -2,6 +2,11 @@ import { NetworkId, setNetworkId } from "@midnight-ntwrk/midnight-js-network-id"
 import path from "node:path";
 export const currentDir = path.resolve(new URL(import.meta.url).pathname, '..');
 
+export const contractConfig = {
+  privateStateStoreName: "baby-health-private-state",
+  zkConfigPath: path.resolve(currentDir, "..", "..", "contract", "src", "managed", "baby-health"),
+};
+
 export interface Config {
   logDir: string;
   indexer: string;
