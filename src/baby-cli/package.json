@@ -9,8 +9,8 @@
     "start": "node --experimental-specifier-resolution=node dist/index.js",
     "test": "yarn test-api",
     "test-api": "docker compose -f standalone.yml pull && DEBUG='testcontainers' NODE_OPTIONS='--experimental-vm-modules --max-old-space-size=8192' jest --passWithNoTests --detectOpenHandles --forceExit -c jest.api.config.ts",
-    "testnet-remote": "node --experimental-specifier-resolution=node dist/testnet-remote.js",
-    "testnet-local": "node --experimental-specifier-resolution=node dist/testnet-local.js"  
+    "testnet-remote": "cd dist && node --experimental-specifier-resolution=node testnet-remote.js",
+    "testnet-local": "cd dist && node --experimental-specifier-resolution=node testnet-local.js"
   },
   "dependencies": {
     "@midnight-ntwrk/baby-contract": " ",

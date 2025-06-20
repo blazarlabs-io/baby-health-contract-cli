@@ -10,9 +10,9 @@ import {
 import {
   type BabyHealthProviders,
   type DeployedBabyHealthContract,
-} from "./common-types";
-import { type Config, TestnetRemoteConfig } from "./config";
-import * as api from "./api";
+} from "./common-types.js";
+import { type Config, TestnetRemoteConfig } from "./config.js";
+import * as api from "./api.js";
 
 let logger: Logger;
 

@@ -1,4 +1,4 @@
-import { Config, contractConfig } from "./config";
+import { Config, contractConfig } from "./config.js";
 import { Resource, WalletBuilder } from "@midnight-ntwrk/wallet";
 import { Wallet } from "@midnight-ntwrk/wallet-api/dist/wallet";
 import { levelPrivateStateProvider } from "@midnight-ntwrk/midnight-js-level-private-state-provider";
@@ -32,7 +32,7 @@ import {
   BabyHealthPrivateStateId,
   DeployedBabyHealthContract,
   BabyHealthContract,
-} from "./common-types";
+} from "./common-types.js";
 import { type Logger } from "pino";
 let logger: Logger;
 import { toHex } from "@midnight-ntwrk/midnight-js-utils";

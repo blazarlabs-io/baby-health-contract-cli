@@ -1,6 +1,6 @@
-import { TestnetRemoteConfig } from "./config";
-import { createLogger } from "./logger-utils";
-import { run } from "./cli";
+import { TestnetRemoteConfig } from "./config.js";
+import { createLogger } from "./logger-utils.js";
+import { run } from "./cli.js";
 
 const config = new TestnetRemoteConfig();
 const logger = await createLogger(config.logDir);
