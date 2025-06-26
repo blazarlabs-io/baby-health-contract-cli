@@ -1,0 +1,87 @@
+pragma language_version >= 0.14.0;
+
+import CompactStandardLibrary;
+
+export struct ConfidentialityGrant {
+    child_did: Bytes<32>,
+    role: Bytes<32>,         // "custodian", "pediatrician", "researcher"
+    grantee: Address,
+    valid_until: Timestamp
+}
+
+export event AccessGranted {
+    child_did: Bytes<32>,
+    role: Bytes<32>,
+    grantee: Address
+}
+
+export event AccessRevoked {
+    child_did: Bytes<32>,
+    role: Bytes<32>,
+    grantee: Address
+}
+
+export ledger access_list: List<ConfidentialityGrant>;
+
+// Grant Access
+export circuit grant_access(
+    child_did: Bytes<32>,
+    role: Bytes<32>,
+    grantee: Address,
+    valid_until: Timestamp
+): [] {
+    assert(valid_until > now(), "valid_until must be in the future");
+
+    access_list.push_front(ConfidentialityGrant {
+        child_did: child_did,
+        role: role,
+        grantee: grantee,
+        valid_until: valid_until
+    });
+
+    emit AccessGranted {
+        child_did: child_did,
+        role: role,
+        grantee: grantee
+    };
+}
+
+// Revoke Access
+export circuit revoke_access(
+    child_did: Bytes<32>,
+    role: Bytes<32>,
+    grantee: Address
+): [] {
+    let updated: List<ConfidentialityGrant> = [];
+
+    for (let item in access_list) {
+        if (!(item.child_did == child_did &&
+              item.role == role &&
+              item.grantee == grantee)) {
+            updated.push_front(item);
+        } else {
+            emit AccessRevoked {
+                child_did: child_did,
+                role: role,
+                grantee: grantee
+            };
+        }
+    }
+
+    access_list = updated;
+}
+
+// Check Access
+export circuit has_access(child_did: Bytes<32>, role: Bytes<32>): Boolean {
+    for (let item in access_list) {
+        if (
+            item.child_did == child_did &&
+            item.role == role &&
+            item.grantee == sender &&
+            item.valid_until > now()
+        ) {
+            return true;
+        }
+    }
+    return false;
+}
