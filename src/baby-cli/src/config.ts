@@ -1,10 +1,21 @@
-import { NetworkId, setNetworkId } from "@midnight-ntwrk/midnight-js-network-id";
+import {
+  NetworkId,
+  setNetworkId,
+} from "@midnight-ntwrk/midnight-js-network-id";
 import path from "node:path";
-export const currentDir = path.resolve(new URL(import.meta.url).pathname, '..');
+export const currentDir = path.resolve(new URL(import.meta.url).pathname, "..");
 
 export const contractConfig = {
   privateStateStoreName: "baby-health-private-state",
-  zkConfigPath: path.resolve(currentDir, "..", "..", "contract", "src", "managed", "baby-health"),
+  zkConfigPath: path.resolve(
+    currentDir,
+    "..",
+    "..",
+    "contract",
+    "src",
+    "managed",
+    "baby-health"
+  ),
 };
 
 export interface Config {
@@ -13,6 +24,23 @@ export interface Config {
   indexerWS: string;
   node: string;
   proofServer: string;
+}
+
+export class StandaloneConfig implements Config {
+  logDir = path.resolve(
+    currentDir,
+    "..",
+    "logs",
+    "standalone",
+    `${new Date().toISOString()}.log`
+  );
+  indexer = "http://127.0.0.1:8088/api/v1/graphql";
+  indexerWS = "ws://127.0.0.1:8088/api/v1/graphql/ws";
+  node = "http://127.0.0.1:9944";
+  proofServer = "http://127.0.0.1:6300";
+  constructor() {
+    setNetworkId(NetworkId.Undeployed);
+  }
 }
 
 export class TestnetRemoteConfig implements Config {

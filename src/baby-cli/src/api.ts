@@ -11,7 +11,11 @@ import {
   MidnightProvider,
   BalancedTransaction,
 } from "@midnight-ntwrk/midnight-js-types";
-import { BabyHealth, witnesses } from "@midnight-ntwrk/baby-contract";
+import {
+  BabyHealth,
+  witnesses,
+  type BabyHealthPrivateState,
+} from "@midnight-ntwrk/baby-contract";
 import * as Rx from "rxjs";
 import { CoinInfo } from "@midnight-ntwrk/ledger";
 import {
@@ -27,7 +31,6 @@ import {
 } from "@midnight-ntwrk/midnight-js-network-id";
 import { createBalancedTx } from "@midnight-ntwrk/midnight-js-types";
 import {
-  BabyHealthPrivateState,
   BabyHealthProviders,
   BabyHealthPrivateStateId,
   DeployedBabyHealthContract,
@@ -117,14 +120,14 @@ export const babyHealthContractInstance: BabyHealthContract =
 export const joinContract = async (
   providers: BabyHealthProviders,
   contractAddress: string,
-  // privateState: BabyHealthPrivateState
+  privateState: BabyHealthPrivateState
 ): Promise<DeployedBabyHealthContract> => {
   logger.info("Joining contract...");
   const babyHealthContract = await findDeployedContract(providers, {
     contractAddress,
     contract: babyHealthContractInstance,
-    privateStateId: BabyHealthPrivateStateId,
-    // initialPrivateState: privateState,
+    privateStateId: "BabyHealthPrivateState",
+    initialPrivateState: privateState,
   });
   logger.info(
     `Joined contract at address: ${babyHealthContract.deployTxData.public.contractAddress}`
@@ -212,9 +215,7 @@ export const buildWalletAndWaitForFunds = async (
             logger.info("Wallet was able to sync from restored state");
           } else {
             logger.info(`Offset: ${stateObject.offset}`);
-            logger.info(
-              `SyncProgress.total: ${newState.syncProgress?.total}`
-            );
+            logger.info(`SyncProgress.total: ${newState.syncProgress?.total}`);
             logger.warn(
               "Wallet was not able to sync from restored state, building wallet from scratch"
             );
@@ -335,9 +336,11 @@ export const waitForSync = (wallet: Wallet) =>
       Rx.throttleTime(5_000),
       Rx.tap((state) => {
         const scanned = state.syncProgress?.synced ?? 0n;
-        const total = state.syncProgress?.total.toString() ?? 'unknown number';
+        const total = state.syncProgress?.total.toString() ?? "unknown number";
         const txs = state.transactionHistory.length;
-        logger.info(`Wallet scanned ${scanned} indices out of ${total}, transactions=${txs}`);
+        logger.info(
+          `Wallet scanned ${scanned} indices out of ${total}, transactions=${txs}`
+        );
         return state.syncProgress !== undefined && total === scanned.toString();
       }),
       Rx.filter((state) => {
@@ -355,11 +358,11 @@ export const waitForSyncProgress = async (wallet: Wallet) =>
       Rx.throttleTime(5_000),
       Rx.tap((state) => {
         const scanned = state.syncProgress?.synced ?? 0n;
-        const total = state.syncProgress?.total.toString() ?? 'unknown number';
+        const total = state.syncProgress?.total.toString() ?? "unknown number";
         logger.info(`Wallet scanned ${scanned} indices out of ${total}`);
         return state.syncProgress !== undefined;
-      }),
-    ),
+      })
+    )
   );
 
 export const waitForFunds = (wallet: Wallet) =>
@@ -368,7 +371,7 @@ export const waitForFunds = (wallet: Wallet) =>
       Rx.throttleTime(10_000),
       Rx.tap((state) => {
         const scanned = state.syncProgress?.synced ?? 0n;
-        const total = state.syncProgress?.total.toString() ?? 'unknown number';
+        const total = state.syncProgress?.total.toString() ?? "unknown number";
         logger.info(
           `Wallet processed ${scanned} indices out of ${total}, transactions=${state.transactionHistory.length}`
         );
