@@ -38,10 +38,7 @@ Which would you like to do? `;
 const MAIN_LOOP_QUESTION = `
 You can do one of the following:
   1. Increment counter
-  2. Display the current ledger state (known by everyone)
-  3. Display the current private state (known only to this DApp instance)
-  4. Display the current derived state (known only to this DApp instance)
-  5. Exit
+  2. Exit
 Which would you like to do? `;
 
 const join = async (
@@ -62,11 +59,13 @@ const deployOrJoin = async (
 ): Promise<DeployedBabyHealthContract | null> => {
   while (true) {
     const choice = await rli.question(DEPLOY_OR_JOIN_QUESTION);
+
     switch (choice) {
       case "1":
         return await api.deploy(providers, {
           secretKey: stringToBytes32(seed),
         });
+
       case "2":
         return await join(providers, rli, { secretKey: stringToBytes32(seed) });
       case "3":
@@ -96,16 +95,18 @@ const mainLoop = async (
   seed: string
 ): Promise<void> => {
   const babyHealthContract = await deployOrJoin(providers, rli, seed);
+
   if (babyHealthContract === null) {
     return;
   }
+
   while (true) {
     const choice = await rli.question(MAIN_LOOP_QUESTION);
     switch (choice) {
       case "1":
         await api.increment(babyHealthContract);
         break;
-      case "5":
+      case "2":
         logger.info("Exiting...");
         return;
       default:
@@ -154,7 +155,7 @@ const buildWallet = async (
       case "2":
         return {
           wallet: buildWalletFromSeed(config, rli),
-          seed: "ff742aacd52bfa76b791ab6f5a35f540c0becc6bf4e551e655cdb81832b1ff6c",
+          seed: "18e66828cf01e82b2dcb73159ac48cfe6abbec1e3b9887bf35178b15ccccce3d",
         };
       case "3":
         logger.info("Exiting...");

@@ -1,5 +1,5 @@
 import { WitnessContext } from "@midnight-ntwrk/compact-runtime";
-import { Ledger } from "./managed/baby/contract/index.cjs";
+import { Ledger } from "./managed/baby-health/contract/index.cjs";
 
 export type BabyHealthPrivateState = {
   readonly secretKey: Uint8Array;

@@ -1,6 +1,4 @@
 import { Config, contractConfig } from "./config.js";
-import { Resource, WalletBuilder } from "@midnight-ntwrk/wallet";
-import { Wallet } from "@midnight-ntwrk/wallet-api/dist/wallet";
 import { levelPrivateStateProvider } from "@midnight-ntwrk/midnight-js-level-private-state-provider";
 import { indexerPublicDataProvider } from "@midnight-ntwrk/midnight-js-indexer-public-data-provider";
 import { NodeZkConfigProvider } from "@midnight-ntwrk/midnight-js-node-zk-config-provider";
@@ -22,6 +20,8 @@ import {
   deployContract,
   findDeployedContract,
 } from "@midnight-ntwrk/midnight-js-contracts";
+import { type Resource, WalletBuilder } from "@midnight-ntwrk/wallet";
+import { type Wallet } from "@midnight-ntwrk/wallet-api";
 import { TransactionId } from "@midnight-ntwrk/ledger";
 import { Transaction } from "@midnight-ntwrk/ledger";
 import { Transaction as ZswapTransaction } from "@midnight-ntwrk/zswap";
@@ -47,9 +47,8 @@ export const configureProviders = async (
   wallet: Wallet & Resource,
   config: Config
 ) => {
-  const walletAndMidnightProvider = await createWalletAndMidnightProvider(
-    wallet
-  );
+  const walletAndMidnightProvider =
+    await createWalletAndMidnightProvider(wallet);
   // const babyHealthContract = BabyHealth.Contract(BabyHealth.witnesses);
   return {
     privateStateProvider: levelPrivateStateProvider<
@@ -76,6 +75,7 @@ const createWalletAndMidnightProvider = async (
   const state = await Rx.firstValueFrom(wallet.state());
   return {
     coinPublicKey: state.coinPublicKey,
+    encryptionPublicKey: state.encryptionPublicKey,
     balanceTx(
       tx: UnbalancedTransaction,
       newCoins: CoinInfo[]
@@ -140,11 +140,13 @@ export const deploy = async (
   privateState: BabyHealthPrivateState
 ): Promise<DeployedBabyHealthContract> => {
   logger.info("Deploying baby health contract...");
+  
   const babyHealthContract = await deployContract(providers, {
     contract: babyHealthContractInstance,
     privateStateId: "BabyHealthPrivateState",
     initialPrivateState: privateState,
   });
+  
   logger.info(
     `Deployed contract at address: ${babyHealthContract.deployTxData.public.contractAddress}`
   );
@@ -161,6 +163,98 @@ export const increment = async (
   );
   return finalizedTxData.public;
 };
+
+export const streamToString = async (
+  stream: fs.ReadStream
+): Promise<string> => {
+  const chunks: Buffer[] = [];
+  return await new Promise((resolve, reject) => {
+    stream.on("data", (chunk) =>
+      chunks.push(
+        typeof chunk === "string" ? Buffer.from(chunk, "utf8") : chunk
+      )
+    );
+    stream.on("error", (err) => {
+      reject(err);
+    });
+    stream.on("end", () => {
+      resolve(Buffer.concat(chunks).toString("utf8"));
+    });
+  });
+};
+
+export const isAnotherChain = async (wallet: Wallet, offset: number) => {
+  await waitForSyncProgress(wallet);
+  // Here wallet does not expose the offset block it is synced to, that is why this workaround
+  const walletOffset = Number(JSON.parse(await wallet.serializeState()).offset);
+  if (walletOffset < offset - 1) {
+    logger.info(
+      `Your offset offset is: ${walletOffset} restored offset: ${offset} so it is another chain`
+    );
+    return true;
+  } else {
+    logger.info(
+      `Your offset offset is: ${walletOffset} restored offset: ${offset} ok`
+    );
+    return false;
+  }
+};
+
+export const waitForSync = (wallet: Wallet) =>
+  Rx.firstValueFrom(
+    wallet.state().pipe(
+      Rx.throttleTime(5_000),
+      Rx.tap((state) => {
+        const applyGap = state.syncProgress?.lag.applyGap ?? 0n;
+        const sourceGap = state.syncProgress?.lag.sourceGap ?? 0n;
+        logger.info(
+          `Waiting for funds. Backend lag: ${sourceGap}, wallet lag: ${applyGap}, transactions=${state.transactionHistory.length}`
+        );
+      }),
+      Rx.filter((state) => {
+        // Let's allow progress only if wallet is synced fully
+        return state.syncProgress !== undefined && state.syncProgress.synced;
+      })
+    )
+  );
+
+export const waitForSyncProgress = async (wallet: Wallet) =>
+  await Rx.firstValueFrom(
+    wallet.state().pipe(
+      Rx.throttleTime(5_000),
+      Rx.tap((state) => {
+        const applyGap = state.syncProgress?.lag.applyGap ?? 0n;
+        const sourceGap = state.syncProgress?.lag.sourceGap ?? 0n;
+        logger.info(
+          `Waiting for funds. Backend lag: ${sourceGap}, wallet lag: ${applyGap}, transactions=${state.transactionHistory.length}`
+        );
+      }),
+      Rx.filter((state) => {
+        // Let's allow progress only if syncProgress is defined
+        return state.syncProgress !== undefined;
+      })
+    )
+  );
+
+export const waitForFunds = (wallet: Wallet) =>
+  Rx.firstValueFrom(
+    wallet.state().pipe(
+      Rx.throttleTime(10_000),
+      Rx.tap((state) => {
+        const applyGap = state.syncProgress?.lag.applyGap ?? 0n;
+        const sourceGap = state.syncProgress?.lag.sourceGap ?? 0n;
+        logger.info(
+          `Waiting for funds. Backend lag: ${sourceGap}, wallet lag: ${applyGap}, transactions=${state.transactionHistory.length}`
+        );
+      }),
+      Rx.filter((state) => {
+        // Let's allow progress only if wallet is synced
+        return state.syncProgress?.synced === true;
+      }),
+      Rx.map((s) => s.balances[nativeToken()] ?? 0n),
+      Rx.filter((balance) => balance > 0n)
+    )
+  );
 
 export const buildWalletAndWaitForFunds = async (
   { indexer, indexerWS, node, proofServer }: Config,
@@ -211,11 +305,16 @@ export const buildWalletAndWaitForFunds = async (
         } else {
           const newState = await waitForSync(wallet);
           // allow for situations when there's no new index in the network between runs
-          if ((newState.syncProgress?.total ?? 0n) >= stateObject.offset - 1) {
+          if (newState.syncProgress?.synced) {
             logger.info("Wallet was able to sync from restored state");
           } else {
             logger.info(`Offset: ${stateObject.offset}`);
-            logger.info(`SyncProgress.total: ${newState.syncProgress?.total}`);
+            logger.info(
+              `SyncProgress.lag.applyGap: ${newState.syncProgress?.lag.applyGap}`
+            );
+            logger.info(
+              `SyncProgress.lag.sourceGap: ${newState.syncProgress?.lag.sourceGap}`
+            );
             logger.warn(
               "Wallet was not able to sync from restored state, building wallet from scratch"
             );
@@ -281,6 +380,7 @@ export const buildWalletAndWaitForFunds = async (
     );
     wallet.start();
   }
+
   const state = await Rx.firstValueFrom(wallet.state());
   logger.info(`Your wallet seed is: ${seed}`);
   logger.info(`Your wallet address is: ${state.address}`);
@@ -293,97 +393,6 @@ export const buildWalletAndWaitForFunds = async (
   logger.info(`Your wallet balance is: ${balance}`);
   return wallet;
 };
-
-export const streamToString = async (
-  stream: fs.ReadStream
-): Promise<string> => {
-  const chunks: Buffer[] = [];
-  return await new Promise((resolve, reject) => {
-    stream.on("data", (chunk) =>
-      chunks.push(
-        typeof chunk === "string" ? Buffer.from(chunk, "utf8") : chunk
-      )
-    );
-    stream.on("error", (err) => {
-      reject(err);
-    });
-    stream.on("end", () => {
-      resolve(Buffer.concat(chunks).toString("utf8"));
-    });
-  });
-};
-
-export const isAnotherChain = async (wallet: Wallet, offset: number) => {
-  await waitForSyncProgress(wallet);
-  // Here wallet does not expose the offset block it is synced to, that is why this workaround
-  const walletOffset = Number(JSON.parse(await wallet.serializeState()).offset);
-  if (walletOffset < offset - 1) {
-    logger.info(
-      `Your offset offset is: ${walletOffset} restored offset: ${offset} so it is another chain`
-    );
-    return true;
-  } else {
-    logger.info(
-      `Your offset offset is: ${walletOffset} restored offset: ${offset} ok`
-    );
-    return false;
-  }
-};
-
-export const waitForSync = (wallet: Wallet) =>
-  Rx.firstValueFrom(
-    wallet.state().pipe(
-      Rx.throttleTime(5_000),
-      Rx.tap((state) => {
-        const scanned = state.syncProgress?.synced ?? 0n;
-        const total = state.syncProgress?.total.toString() ?? "unknown number";
-        const txs = state.transactionHistory.length;
-        logger.info(
-          `Wallet scanned ${scanned} indices out of ${total}, transactions=${txs}`
-        );
-        return state.syncProgress !== undefined && total === scanned.toString();
-      }),
-      Rx.filter((state) => {
-        // Let's allow progress only if wallet is synced fully
-        const synced = state.syncProgress?.synced ?? 0n;
-        const total = state.syncProgress?.total ?? 50n;
-        return state.syncProgress !== undefined && total === synced;
-      })
-    )
-  );
-
-export const waitForSyncProgress = async (wallet: Wallet) =>
-  await Rx.firstValueFrom(
-    wallet.state().pipe(
-      Rx.throttleTime(5_000),
-      Rx.tap((state) => {
-        const scanned = state.syncProgress?.synced ?? 0n;
-        const total = state.syncProgress?.total.toString() ?? "unknown number";
-        logger.info(`Wallet scanned ${scanned} indices out of ${total}`);
-        return state.syncProgress !== undefined;
-      })
-    )
-  );
-
-export const waitForFunds = (wallet: Wallet) =>
-  Rx.firstValueFrom(
-    wallet.state().pipe(
-      Rx.throttleTime(10_000),
-      Rx.tap((state) => {
-        const scanned = state.syncProgress?.synced ?? 0n;
-        const total = state.syncProgress?.total.toString() ?? "unknown number";
-        logger.info(
-          `Wallet processed ${scanned} indices out of ${total}, transactions=${state.transactionHistory.length}`
-        );
-      }),
-      Rx.filter((state) => {
-        // Let's allow progress only if syncProgress is defined
-        return state.syncProgress !== undefined;
-      }),
-      Rx.map((s) => s.balances[nativeToken()] ?? 0n),
-      Rx.filter((balance) => balance > 0n)
-    )
-  );
 
 export const buildFreshWallet = async (
   config: Config

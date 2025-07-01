@@ -19,11 +19,11 @@ export const contractConfig = {
 };
 
 export interface Config {
-  logDir: string;
-  indexer: string;
-  indexerWS: string;
-  node: string;
-  proofServer: string;
+  readonly logDir: string;
+  readonly indexer: string;
+  readonly indexerWS: string;
+  readonly node: string;
+  readonly proofServer: string;
 }
 
 export class StandaloneConfig implements Config {
