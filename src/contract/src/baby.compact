@@ -2,10 +2,34 @@ pragma language_version >= 0.14.0;
 
 import CompactStandardLibrary;
 
-// public state
 export ledger round: Counter;
 
-// transition function changing public state
-export circuit increment(): [] {
+witness localSecretKey(): Bytes<32>;
+
+constructor() { 
   round.increment(1);
 }
+
+export circuit childPublicKey(sk: Bytes<32>, instance: Bytes<32>): Bytes<32> {
+    return persistentHash<Vector<3, Bytes<32>>>(
+        [ pad(32, "baby:pk:"),        // domain tag
+          instance,                  // instance,
+          sk ]
+    );
+}
+
+export circuit createChildDid(): Bytes<32> {
+    round.increment(1);
+    const childDid = disclose(
+        childPublicKey(localSecretKey(), round as Field as Bytes<32>)
+    );
+    return childDid;
+}
+
+// export struct RoleToken {
+//   recipient: Bytes<32>,
+//   role: Bytes<32>,
+//   childDid: Bytes<32>,
+//   validUntil: Uint<64>
+// } 
+

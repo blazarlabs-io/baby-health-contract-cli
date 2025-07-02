@@ -37,7 +37,7 @@ Which would you like to do? `;
 
 const MAIN_LOOP_QUESTION = `
 You can do one of the following:
-  1. Increment counter
+  1. Create child DID
   2. Exit
 Which would you like to do? `;
 
@@ -104,7 +104,9 @@ const mainLoop = async (
     const choice = await rli.question(MAIN_LOOP_QUESTION);
     switch (choice) {
       case "1":
-        await api.increment(babyHealthContract);
+        await api.createChildDid(
+          babyHealthContract
+        );
         break;
       case "2":
         logger.info("Exiting...");

@@ -8,6 +8,7 @@ import {
   WalletProvider,
   MidnightProvider,
   BalancedTransaction,
+  FinalizedTxData,
 } from "@midnight-ntwrk/midnight-js-types";
 import {
   BabyHealth,
@@ -60,7 +61,7 @@ export const configureProviders = async (
       config.indexer,
       config.indexerWS
     ),
-    zkConfigProvider: new NodeZkConfigProvider<"increment">(
+    zkConfigProvider: new NodeZkConfigProvider<"createChildDid">(
       contractConfig.zkConfigPath
     ),
     proofProvider: httpClientProofProvider(config.proofServer),
@@ -140,27 +141,40 @@ export const deploy = async (
   privateState: BabyHealthPrivateState
 ): Promise<DeployedBabyHealthContract> => {
   logger.info("Deploying baby health contract...");
-  
+
   const babyHealthContract = await deployContract(providers, {
     contract: babyHealthContractInstance,
     privateStateId: "BabyHealthPrivateState",
     initialPrivateState: privateState,
   });
-  
+
   logger.info(
     `Deployed contract at address: ${babyHealthContract.deployTxData.public.contractAddress}`
   );
   return babyHealthContract;
 };
 
-export const increment = async (
+// export const increment = async (
+//   babyHealthContract: DeployedBabyHealthContract
+// ): Promise<any> => {
+//   logger.info("Incrementing...");
+//   const finalizedTxData = await babyHealthContract.callTx.increment();
+//   logger.info(
+//     `Transaction ${finalizedTxData.public.txId} added in block ${finalizedTxData.public.blockHeight}`
+//   );
+//   return finalizedTxData.public;
+// };
+
+export const createChildDid = async (
   babyHealthContract: DeployedBabyHealthContract
 ): Promise<any> => {
-  logger.info("Incrementing...");
-  const finalizedTxData = await babyHealthContract.callTx.increment();
+  logger.info("Creating child DID...");
+  const finalizedTxData = await babyHealthContract.callTx.createChildDid();
   logger.info(
     `Transaction ${finalizedTxData.public.txId} added in block ${finalizedTxData.public.blockHeight}`
   );
+  console.log("finalizedTxData.public", finalizedTxData.public);
+
   return finalizedTxData.public;
 };
 
