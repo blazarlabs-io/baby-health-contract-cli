@@ -61,7 +61,7 @@ export const configureProviders = async (
       config.indexer,
       config.indexerWS
     ),
-    zkConfigProvider: new NodeZkConfigProvider<"createChildDid">(
+    zkConfigProvider: new NodeZkConfigProvider<"createChildDid" | "mintRoleToken" >(
       contractConfig.zkConfigPath
     ),
     proofProvider: httpClientProofProvider(config.proofServer),
@@ -166,16 +166,62 @@ export const deploy = async (
 // };
 
 export const createChildDid = async (
-  babyHealthContract: DeployedBabyHealthContract
+  babyHealthContract: DeployedBabyHealthContract,
+  name: Uint8Array,
+  dob: Uint8Array,
+  gender: Uint8Array
 ): Promise<any> => {
   logger.info("Creating child DID...");
-  const finalizedTxData = await babyHealthContract.callTx.createChildDid();
+  const finalizedTxData = await babyHealthContract.callTx.createChildDid(name, dob, gender);
   logger.info(
     `Transaction ${finalizedTxData.public.txId} added in block ${finalizedTxData.public.blockHeight}`
   );
-  console.log("finalizedTxData.public", finalizedTxData.public);
+
+  if(finalizedTxData.private.output.value) {
+    const childDid = finalizedTxData.private.output.value[0];
+    const childDidHex = Buffer.from(childDid).toString('hex');
+    logger.info("Created child DID: ", finalizedTxData.private.output.value);
+  }
 
   return finalizedTxData.public;
+};
+
+// Role token functions
+export const mintRoleToken = async (
+  babyHealthContract: DeployedBabyHealthContract,
+  recipient: Uint8Array,
+  role: Uint8Array,
+  childDid: Uint8Array,
+): Promise<any> => {
+  logger.info(`Minting role token for ${recipient} with role ${role}...`);
+  
+  const finalizedTxData = await babyHealthContract.callTx.mintRoleToken(
+    recipient,
+    role,
+    childDid,
+  );
+  
+  logger.info(
+    `Role token minted. Transaction ${finalizedTxData.public.txId} added in block ${finalizedTxData.public.blockHeight}`
+  );
+  
+  // Extract and convert the token ID from Uint8Array to readable format
+  if (finalizedTxData.private?.output?.value) {
+    const tokenIdBytes = finalizedTxData.private.output.value[0]; // Get first element from array
+    const tokenIdHex = Buffer.from(tokenIdBytes).toString('hex');
+    const tokenIdBase64 = Buffer.from(tokenIdBytes).toString('base64');
+    
+    logger.info(`✅ Role Token Minted Successfully!`);
+    logger.info(`Token ID (Hex): ${tokenIdHex}`);
+    logger.info(`Transaction ID: ${finalizedTxData.public.txId}`);
+    logger.info(`Block Height: ${finalizedTxData.public.blockHeight}`);
+  }
+  
+  return {
+    ...finalizedTxData.public,
+    tokenId: finalizedTxData.private?.output?.value ? 
+      Buffer.from(finalizedTxData.private.output.value[0]).toString('hex') : null
+  };
 };
 
 export const streamToString = async (

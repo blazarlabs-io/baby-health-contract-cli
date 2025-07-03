@@ -38,7 +38,8 @@ Which would you like to do? `;
 const MAIN_LOOP_QUESTION = `
 You can do one of the following:
   1. Create child DID
-  2. Exit
+  2. Mint role token
+  3. Exit
 Which would you like to do? `;
 
 const join = async (
@@ -89,6 +90,22 @@ const stringToBytes32 = (str: string): Uint8Array => {
   return bytes;
 };
 
+// Role token handler functions
+const handleMintRoleToken = async (
+  babyHealthContract: DeployedBabyHealthContract,
+  rli: Interface
+): Promise<void> => {
+  const recipient = stringToBytes32(
+    await rli.question("Enter recipient address: ")
+  );
+  const role = stringToBytes32(
+    await rli.question("Enter role (custodian/pediatrician/researcher/admin): ")
+  );
+  const childDid = stringToBytes32(await rli.question("Enter child DID: "));
+
+  await api.mintRoleToken(babyHealthContract, recipient, role, childDid);
+};
+
 const mainLoop = async (
   providers: BabyHealthProviders,
   rli: Interface,
@@ -104,11 +121,17 @@ const mainLoop = async (
     const choice = await rli.question(MAIN_LOOP_QUESTION);
     switch (choice) {
       case "1":
-        await api.createChildDid(
-          babyHealthContract
+        const name = stringToBytes32(await rli.question("Enter name: "));
+        const dob = stringToBytes32(
+          await rli.question("Enter date of birth: ")
         );
+        const gender = stringToBytes32(await rli.question("Enter gender: "));
+        await api.createChildDid(babyHealthContract, name, dob, gender);
         break;
       case "2":
+        await handleMintRoleToken(babyHealthContract, rli);
+        break;
+      case "3":
         logger.info("Exiting...");
         return;
       default:

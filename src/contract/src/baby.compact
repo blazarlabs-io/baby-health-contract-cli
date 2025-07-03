@@ -2,11 +2,16 @@ pragma language_version >= 0.14.0;
 
 import CompactStandardLibrary;
 
+export { CoinInfo };
+
 export ledger round: Counter;
+export ledger nonce: Bytes<32>;
+export ledger tvl: Uint<64>;
 
 witness localSecretKey(): Bytes<32>;
 
-constructor() { 
+constructor() {
+  // nonce = disclose(initNonce);
   round.increment(1);
 }
 
@@ -18,18 +23,50 @@ export circuit childPublicKey(sk: Bytes<32>, instance: Bytes<32>): Bytes<32> {
     );
 }
 
-export circuit createChildDid(): Bytes<32> {
+// export circuit createChildDid(): Bytes<32> {
+//     round.increment(1);
+//     const childDid = disclose(
+//         childPublicKey(localSecretKey(), round as Field as Bytes<32>)
+//     );
+//     return childDid;
+// }
+
+export circuit createChildDid(name: Bytes<32>, dob: Bytes<32>, gender: Bytes<32>): Bytes<32> {
     round.increment(1);
-    const childDid = disclose(
-        childPublicKey(localSecretKey(), round as Field as Bytes<32>)
-    );
+    const childDid = persistentHash<Vector<4, Bytes<32>>>([
+        pad(32, "baby:child:did:"),
+        name,
+        dob,
+        gender
+    ]);
     return childDid;
 }
 
-// export struct RoleToken {
-//   recipient: Bytes<32>,
-//   role: Bytes<32>,
-//   childDid: Bytes<32>,
-//   validUntil: Uint<64>
-// } 
+export circuit mintRoleToken(recipient: Bytes<32>, role: Bytes<32>, childDid: Bytes<32>): Bytes<32> {
+  round.increment(1);
+  nonce = disclose(round as Field as Bytes<32>);
+  const newNonce = evolveNonce(round, nonce);
+  const amount = 1;
+  tvl = tvl + amount as Uint<64>;
+  mintToken(pad(32, "role-based-NFT"), amount, newNonce, left<ZswapCoinPublicKey, ContractAddress>(ownPublicKey()));
+  nonce = newNonce;
 
+  const tokenId =  persistentHash<Vector<4, Bytes<32>>>([
+        pad(32, "role:token:"),
+        recipient,
+        role,
+        childDid,
+    ]);
+
+  return tokenId;
+}
+
+// export circuit mint(): [] {
+//   round.increment(1);
+//   nonce = disclose(initNonce);
+//   const newNonce = evolveNonce(round, nonce);
+//   const amount = 1000;
+//   tvl = tvl + amount as Uint<64>;
+//   mintToken(pad(32, "brick_towers_coin"), amount, newNonce, left<ZswapCoinPublicKey, ContractAddress>(ownPublicKey()));
+//   nonce = newNonce;
+// }
