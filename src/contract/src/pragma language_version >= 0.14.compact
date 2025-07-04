@@ -70,27 +70,3 @@ export circuit mintRoleToken(
 
     return tokenId;
 }
-
-// Get role token by ID
-// export circuit getRoleToken(tokenId: Bytes<32>): RoleToken {
-//     const roleToken = roleTokens.get(tokenId);
-//     assert(
-//         roleToken.recipient != pad(32, ""),
-//         "Role token does not exist"
-//     );
-//     return roleToken;
-// }
-
-// // Check if a user has a valid (non-expired) role for a child
-// export circuit hasValidRole(
-//     tokenId: Bytes<32>,
-//     user: Bytes<32>,
-//     role: Bytes<32>,
-//     childDid: Bytes<32>
-// ): Boolean {
-//     const t = roleTokens.get(tokenId);
-//     return t.recipient == user &&
-//            t.role == role &&
-//            t.childDid == childDid &&
-//            t.validUntil > round as Uint<64>;
-// }

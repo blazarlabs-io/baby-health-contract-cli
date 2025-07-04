@@ -50,7 +50,6 @@ export const configureProviders = async (
 ) => {
   const walletAndMidnightProvider =
     await createWalletAndMidnightProvider(wallet);
-  // const babyHealthContract = BabyHealth.Contract(BabyHealth.witnesses);
   return {
     privateStateProvider: levelPrivateStateProvider<
       typeof BabyHealthPrivateStateId
@@ -61,9 +60,10 @@ export const configureProviders = async (
       config.indexer,
       config.indexerWS
     ),
-    zkConfigProvider: new NodeZkConfigProvider<"createChildDid" | "mintRoleToken" >(
-      contractConfig.zkConfigPath
-    ),
+    zkConfigProvider: new NodeZkConfigProvider<
+      // "createChildDid" | "mint" | "generateTokenId" | "addRoleToken" | "getRoleToken"
+      "createChildDid" | "generateTokenId" | "addRoleToken" | "getRoleToken"
+    >(contractConfig.zkConfigPath),
     proofProvider: httpClientProofProvider(config.proofServer),
     walletProvider: walletAndMidnightProvider,
     midnightProvider: walletAndMidnightProvider,
@@ -106,7 +106,7 @@ const createWalletAndMidnightProvider = async (
         )
       );
     },
-  };
+  } as WalletProvider & MidnightProvider;
 };
 
 export const randomBytes = (length: number): Uint8Array => {
@@ -146,6 +146,7 @@ export const deploy = async (
     contract: babyHealthContractInstance,
     privateStateId: "BabyHealthPrivateState",
     initialPrivateState: privateState,
+    args: [randomBytes(32)], // initNonce parameter -- according to contructor
   });
 
   logger.info(
@@ -154,74 +155,116 @@ export const deploy = async (
   return babyHealthContract;
 };
 
-// export const increment = async (
-//   babyHealthContract: DeployedBabyHealthContract
-// ): Promise<any> => {
-//   logger.info("Incrementing...");
-//   const finalizedTxData = await babyHealthContract.callTx.increment();
-//   logger.info(
-//     `Transaction ${finalizedTxData.public.txId} added in block ${finalizedTxData.public.blockHeight}`
-//   );
-//   return finalizedTxData.public;
-// };
-
 export const createChildDid = async (
   babyHealthContract: DeployedBabyHealthContract,
   name: Uint8Array,
   dob: Uint8Array,
   gender: Uint8Array
-): Promise<any> => {
+): Promise<FinalizedTxData> => {
   logger.info("Creating child DID...");
-  const finalizedTxData = await babyHealthContract.callTx.createChildDid(name, dob, gender);
+  const finalizedTxData = await babyHealthContract.callTx.createChildDid(
+    name,
+    dob,
+    gender
+  );
   logger.info(
     `Transaction ${finalizedTxData.public.txId} added in block ${finalizedTxData.public.blockHeight}`
   );
 
-  if(finalizedTxData.private.output.value) {
+  // Extract and display the child DID
+  if (finalizedTxData.private && finalizedTxData.private.output && finalizedTxData.private.output.value) {
     const childDid = finalizedTxData.private.output.value[0];
-    const childDidHex = Buffer.from(childDid).toString('hex');
-    logger.info("Created child DID: ", finalizedTxData.private.output.value);
+    if (childDid instanceof Uint8Array) {
+      const childDidHex = toHex(childDid);
+      logger.info("✅ Child DID created successfully!");
+      logger.info(`📋 Child DID: ${childDidHex}`);
+    }
+  }
+  return finalizedTxData.public;
+};
+
+export const generateTokenId = async (
+  babyHealthContract: DeployedBabyHealthContract,
+  a: Uint8Array,
+  b: Uint8Array
+): Promise<FinalizedTxData> => {
+  logger.info("Generating token ID...");
+  const finalizedTxData = await babyHealthContract.callTx.generateTokenId(a, b);
+  logger.info(
+    `Transaction ${finalizedTxData.public.txId} added in block ${finalizedTxData.public.blockHeight}`
+  );
+
+  if (finalizedTxData.private && finalizedTxData.private.output && finalizedTxData.private.output.value) {
+    const tokenId = finalizedTxData.private.output.value[0];
+    if (tokenId instanceof Uint8Array) {
+      const tokenIdHex = toHex(tokenId);
+      logger.info("✅ Token ID generated successfully!");
+      logger.info(`📋 Token ID: ${tokenIdHex}`);
+    }
   }
 
   return finalizedTxData.public;
 };
 
-// Role token functions
-export const mintRoleToken = async (
+export const addRoleToken = async (
   babyHealthContract: DeployedBabyHealthContract,
+  tokenId: Uint8Array,
   recipient: Uint8Array,
   role: Uint8Array,
   childDid: Uint8Array,
-): Promise<any> => {
-  logger.info(`Minting role token for ${recipient} with role ${role}...`);
-  
-  const finalizedTxData = await babyHealthContract.callTx.mintRoleToken(
+  validUntil: Uint8Array
+): Promise<FinalizedTxData> => {
+  logger.info("Adding role token...");
+  const finalizedTxData = await babyHealthContract.callTx.addRoleToken(
+    tokenId,
     recipient,
     role,
     childDid,
+    validUntil
   );
+  logger.info(
+    `Transaction ${finalizedTxData.public.txId} added in block ${finalizedTxData.public.blockHeight}`
+  );
+  if (finalizedTxData.private && finalizedTxData.private.output && finalizedTxData.private.output.value) {
+    const tokenId = finalizedTxData.private.output.value[0];
+    if (tokenId instanceof Uint8Array) {
+      const tokenIdHex = toHex(tokenId);
+      logger.info("✅ Token ID generated successfully!");
+      logger.info(`📋 Token ID: ${tokenIdHex}`);
+    }
+  }
+  return finalizedTxData.public;
+};
+
+export const getRoleToken = async (
+  babyHealthContract: DeployedBabyHealthContract,
+  tokenId: Uint8Array
+): Promise<FinalizedTxData> => {
+  logger.info("Getting role token...");
+  const finalizedTxData = await babyHealthContract.callTx.getRoleToken(tokenId);
   
   logger.info(
-    `Role token minted. Transaction ${finalizedTxData.public.txId} added in block ${finalizedTxData.public.blockHeight}`
+    `Transaction ${finalizedTxData.public.txId} added in block ${finalizedTxData.public.blockHeight}`
   );
   
-  // Extract and convert the token ID from Uint8Array to readable format
-  if (finalizedTxData.private?.output?.value) {
-    const tokenIdBytes = finalizedTxData.private.output.value[0]; // Get first element from array
-    const tokenIdHex = Buffer.from(tokenIdBytes).toString('hex');
-    const tokenIdBase64 = Buffer.from(tokenIdBytes).toString('base64');
+  // Extract and display the role token
+  if (finalizedTxData.private && finalizedTxData.private.output && finalizedTxData.private.output.value) {
+    const roleToken = finalizedTxData.private.output.value[0];
     
-    logger.info(`✅ Role Token Minted Successfully!`);
-    logger.info(`Token ID (Hex): ${tokenIdHex}`);
-    logger.info(`Transaction ID: ${finalizedTxData.public.txId}`);
-    logger.info(`Block Height: ${finalizedTxData.public.blockHeight}`);
+    logger.info("---------------------- ");
+    logger.info("Role Token Data:");
+    
+    if (Array.isArray(finalizedTxData.private.output.value)) {
+      const values = finalizedTxData.private.output.value;
+      formatRoleTokenData(values);
+    }
+    
+    logger.info("---------------------- ");
+  } else {
+    logger.info("No role token data found");
   }
   
-  return {
-    ...finalizedTxData.public,
-    tokenId: finalizedTxData.private?.output?.value ? 
-      Buffer.from(finalizedTxData.private.output.value[0]).toString('hex') : null
-  };
+  return finalizedTxData.public;
 };
 
 export const streamToString = async (
@@ -462,3 +505,93 @@ export const buildFreshWallet = async (
 export function setLogger(_logger: Logger) {
   logger = _logger;
 }
+
+// Utility function to convert hex bytes to string
+const hexToString = (hex: string): string => {
+  try {
+    // Remove any '0x' prefix if present
+    const cleanHex = hex.startsWith('0x') ? hex.slice(2) : hex;
+    
+    // Convert hex to bytes and then to string
+    const bytes = new Uint8Array(cleanHex.match(/.{1,2}/g)?.map(byte => parseInt(byte, 16)) || []);
+    
+    // Convert to string and trim null bytes
+    const str = new TextDecoder().decode(bytes);
+    return str.replace(/\0/g, '').trim();
+  } catch (error) {
+    return hex; // Return original hex if conversion fails
+  }
+};
+
+// Utility function to convert Uint8Array to string
+const bytesToString = (bytes: Uint8Array): string => {
+  try {
+    // Find the first null byte to determine the actual data length
+    let dataLength = bytes.length;
+    for (let i = 0; i < bytes.length; i++) {
+      if (bytes[i] === 0) {
+        dataLength = i;
+        break;
+      }
+    }
+    
+    // Only decode the actual data portion
+    const actualData = bytes.slice(0, dataLength);
+    const str = new TextDecoder().decode(actualData);
+    return str;
+  } catch (error) {
+    return toHex(bytes); // Return hex if conversion fails
+  }
+};
+
+// Helper function to format role token data
+const formatRoleTokenData = (values: any[]): void => {
+  if (values.length >= 4) {
+    const fieldNames = ['Recipient', 'Role', 'Child DID', 'Valid Until'];
+    
+    logger.info("📋 Role Token Details:");
+    logger.info("=".repeat(50));
+    
+    values.forEach((value, index) => {
+      if (index < fieldNames.length) {
+        const fieldName = fieldNames[index];
+        if (value instanceof Uint8Array) {
+          const hexValue = toHex(value);
+          const stringValue = bytesToString(value);
+          
+          logger.info(`${fieldName}:`);
+          logger.info(`  Full Hex (32 bytes): ${hexValue}`);
+          logger.info(`  Decoded String: "${stringValue}"`);
+          logger.info(`  String Length: ${stringValue.length} characters`);
+          
+          // Add some context based on field type
+          if (fieldName === 'Valid Until' && stringValue) {
+            try {
+              const date = new Date(stringValue);
+              if (!isNaN(date.getTime())) {
+                logger.info(`  Parsed Date: ${date.toLocaleDateString()}`);
+              }
+            } catch (e) {
+              // Ignore date parsing errors
+            }
+          }
+        } else {
+          logger.info(`${fieldName}: ${value}`);
+        }
+        logger.info(""); // Empty line for readability
+      }
+    });
+  } else {
+    // Fallback for unexpected data structure
+    logger.info("📋 Role Token Data (Raw):");
+    values.forEach((value, index) => {
+      if (value instanceof Uint8Array) {
+        const hexValue = toHex(value);
+        const stringValue = bytesToString(value);
+        logger.info(`[${index}]: ${hexValue} (string: "${stringValue}")`);
+      } else {
+        logger.info(`[${index}]: ${value}`);
+      }
+    });
+  }
+};
