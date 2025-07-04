@@ -37,10 +37,10 @@ Which would you like to do? `;
 
 const MAIN_LOOP_QUESTION = `
 You can do one of the following:
-  1. Create child DID
-  2. Generate token ID
-  3. Add role token
-  4. Get role token
+  1. Create Baby ID
+  2. Generate NFT ID
+  3. Generate role-based NFT
+  4. Get role from NFT
   5. Exit
 Which would you like to do? `;
 
@@ -107,76 +107,51 @@ const mainLoop = async (
     switch (choice) {
       case "1":
         const name = await rli.question("Enter name: ");
-        const dob = await rli.question("Enter date of birth (YYYY-MM-DD): ");
-        const gender = await rli.question("Enter gender ( male/female ): ");
+        const birthDate = await rli.question("Enter birth date (YYYY-MM-DD): ");
+        const gender = await rli.question("Enter gender (male/female): ");
         logger.info(
-          `Creating child DID with name: ${name}, date of birth: ${dob}, gender: ${gender}`
+          `Creating child ID with name: ${name}, birth date: ${birthDate}, gender: ${gender}`
         );
 
-        await api.createChildDid(
+        await api.createChildId(
           babyHealthContract,
           stringToBytes32(name),
-          stringToBytes32(dob),
+          stringToBytes32(birthDate),
           stringToBytes32(gender)
         );
         break;
       case "2":
-        const a = await rli.question("Enter Prama (recipient): ");
-        const b = await rli.question("Enter Prama (role): ");
-        await api.generateTokenId(
+        const paramRecipient = await rli.question("Enter recipient: ");
+        const paramRole = await rli.question("Enter role: ");
+        await api.generateNFTId(
           babyHealthContract,
-          stringToBytes32(a),
-          stringToBytes32(b)
+          stringToBytes32(paramRecipient),
+          stringToBytes32(paramRole)
         );
         break;
       case "3":
-        const tokenId = await rli.question("Enter token ID: ");
+        const nftId = await rli.question("Enter NFT ID: ");
         const recipient = await rli.question("Enter recipient: ");
         const role = await rli.question("Enter role: ");
-        const childDid = await rli.question("Enter child DID: ");
+        const childId = await rli.question("Enter child ID: ");
         const validUntil = await rli.question("Enter valid until: ");
-        await api.addRoleToken(
+        await api.generateRoleBasedNFT(
           babyHealthContract,
-          stringToBytes32(tokenId),
+          stringToBytes32(nftId),
+          stringToBytes32(childId),
           stringToBytes32(recipient),
           stringToBytes32(role),
-          stringToBytes32(childDid),
           stringToBytes32(validUntil)
         );
         break;
       case "4":
-        const paramTokenId = await rli.question("Enter token ID: ");
-        const roleToken = await api.getRoleToken(
+        const paramNftId = await rli.question("Enter NFT ID: ");
+        const roleNFT = await api.getRoleFromNFT(
           babyHealthContract,
-          stringToBytes32(paramTokenId)
+          stringToBytes32(paramNftId)
         );
-        logger.info(`Role token: ${roleToken}`);
+        logger.info(`Role-based NFT: ${roleNFT}`);
         break;
-      // case "4":
-      //   const tokenId = stringToBytes32(await rli.question("Enter token ID: "));
-      //   const recipient = stringToBytes32(
-      //     await rli.question("Enter recipient: ");
-      //   const role = stringToBytes32(await rli.question("Enter role: ");
-      //   const childDid = stringToBytes32(
-      //     await rli.question("Enter child DID: ");
-      //   const validUntil = stringToBytes32(
-      //     await rli.question("Enter valid until: ");
-      //   );
-      //   await api.addRoleToken(
-      //     babyHealthContract,
-      //     tokenId,
-      //     recipient,
-      //     role,
-      //     childDid,
-      //     validUntil
-      //   );
-      //   break;
-      // case "5":
-      //   const paramTokenId = stringToBytes32(
-      //     await rli.question("Enter token ID: ")
-      //   );
-      //   await api.getRoleToken(babyHealthContract, paramTokenId);
-      //   break;
       case "5":
         logger.info("Exiting...");
         return;

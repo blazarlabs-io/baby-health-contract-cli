@@ -61,8 +61,10 @@ export const configureProviders = async (
       config.indexerWS
     ),
     zkConfigProvider: new NodeZkConfigProvider<
-      // "createChildDid" | "mint" | "generateTokenId" | "addRoleToken" | "getRoleToken"
-      "createChildDid" | "generateTokenId" | "addRoleToken" | "getRoleToken"
+      | "createChildId"
+      | "generateNFTId"
+      | "generateRoleBasedNFT"
+      | "getRoleFromNFT"
     >(contractConfig.zkConfigPath),
     proofProvider: httpClientProofProvider(config.proofServer),
     walletProvider: walletAndMidnightProvider,
@@ -155,14 +157,14 @@ export const deploy = async (
   return babyHealthContract;
 };
 
-export const createChildDid = async (
+export const createChildId = async (
   babyHealthContract: DeployedBabyHealthContract,
   name: Uint8Array,
   dob: Uint8Array,
   gender: Uint8Array
 ): Promise<FinalizedTxData> => {
-  logger.info("Creating child DID...");
-  const finalizedTxData = await babyHealthContract.callTx.createChildDid(
+  logger.info("Creating child ID...");
+  const finalizedTxData = await babyHealthContract.callTx.createChildId(
     name,
     dob,
     gender
@@ -171,99 +173,122 @@ export const createChildDid = async (
     `Transaction ${finalizedTxData.public.txId} added in block ${finalizedTxData.public.blockHeight}`
   );
 
-  // Extract and display the child DID
-  if (finalizedTxData.private && finalizedTxData.private.output && finalizedTxData.private.output.value) {
-    const childDid = finalizedTxData.private.output.value[0];
-    if (childDid instanceof Uint8Array) {
-      const childDidHex = toHex(childDid);
-      logger.info("✅ Child DID created successfully!");
-      logger.info(`📋 Child DID: ${childDidHex}`);
+  // Extract and display the child ID
+  if (
+    finalizedTxData.private &&
+    finalizedTxData.private.output &&
+    finalizedTxData.private.output.value
+  ) {
+    const childId = finalizedTxData.private.output.value[0];
+    if (childId instanceof Uint8Array) {
+      const childIdHex = toHex(childId);
+      logger.info("✅ Child ID created successfully!");
+      logger.info(`📋 Child ID: ${childIdHex}`);
     }
   }
   return finalizedTxData.public;
 };
 
-export const generateTokenId = async (
+export const generateNFTId = async (
   babyHealthContract: DeployedBabyHealthContract,
-  a: Uint8Array,
-  b: Uint8Array
+  recipient: Uint8Array,
+  role: Uint8Array
 ): Promise<FinalizedTxData> => {
-  logger.info("Generating token ID...");
-  const finalizedTxData = await babyHealthContract.callTx.generateTokenId(a, b);
+  logger.info("Generating NFT ID...");
+  const finalizedTxData = await babyHealthContract.callTx.generateNFTId(
+    recipient,
+    role
+  );
   logger.info(
     `Transaction ${finalizedTxData.public.txId} added in block ${finalizedTxData.public.blockHeight}`
   );
 
-  if (finalizedTxData.private && finalizedTxData.private.output && finalizedTxData.private.output.value) {
-    const tokenId = finalizedTxData.private.output.value[0];
-    if (tokenId instanceof Uint8Array) {
-      const tokenIdHex = toHex(tokenId);
-      logger.info("✅ Token ID generated successfully!");
-      logger.info(`📋 Token ID: ${tokenIdHex}`);
+  if (
+    finalizedTxData.private &&
+    finalizedTxData.private.output &&
+    finalizedTxData.private.output.value
+  ) {
+    const nftId = finalizedTxData.private.output.value[0];
+    if (nftId instanceof Uint8Array) {
+      const nftIdHex = toHex(nftId);
+      logger.info("✅ NFT ID generated successfully!");
+      logger.info(`📋 NFT ID: ${nftIdHex}`);
+    } else {
+      logger.info("No NFT ID found");
     }
   }
 
   return finalizedTxData.public;
 };
 
-export const addRoleToken = async (
+export const generateRoleBasedNFT = async (
   babyHealthContract: DeployedBabyHealthContract,
-  tokenId: Uint8Array,
+  nftId: Uint8Array,
   recipient: Uint8Array,
   role: Uint8Array,
-  childDid: Uint8Array,
+  childId: Uint8Array,
   validUntil: Uint8Array
 ): Promise<FinalizedTxData> => {
-  logger.info("Adding role token...");
-  const finalizedTxData = await babyHealthContract.callTx.addRoleToken(
-    tokenId,
+  logger.info("Generating role-based NFT...");
+  const finalizedTxData = await babyHealthContract.callTx.generateRoleBasedNFT(
+    nftId,
+    childId,
     recipient,
     role,
-    childDid,
     validUntil
   );
   logger.info(
     `Transaction ${finalizedTxData.public.txId} added in block ${finalizedTxData.public.blockHeight}`
   );
-  if (finalizedTxData.private && finalizedTxData.private.output && finalizedTxData.private.output.value) {
-    const tokenId = finalizedTxData.private.output.value[0];
-    if (tokenId instanceof Uint8Array) {
-      const tokenIdHex = toHex(tokenId);
-      logger.info("✅ Token ID generated successfully!");
-      logger.info(`📋 Token ID: ${tokenIdHex}`);
+  if (
+    finalizedTxData.private &&
+    finalizedTxData.private.output &&
+    finalizedTxData.private.output.value
+  ) {
+    const createdNftId = finalizedTxData.private.output.value[0];
+    if (createdNftId instanceof Uint8Array) {
+      const createdNftIdHex = toHex(createdNftId);
+      logger.info("✅ Role-based NFT generated successfully!");
+      logger.info(`📋 Role-based NFT ID: ${createdNftIdHex}`);
+    } else {
+      // logger.info("No role-based NFT ID found");
     }
   }
   return finalizedTxData.public;
 };
 
-export const getRoleToken = async (
+export const getRoleFromNFT = async (
   babyHealthContract: DeployedBabyHealthContract,
-  tokenId: Uint8Array
+  nftId: Uint8Array
 ): Promise<FinalizedTxData> => {
-  logger.info("Getting role token...");
-  const finalizedTxData = await babyHealthContract.callTx.getRoleToken(tokenId);
-  
+  logger.info("Getting role-based NFT...");
+  const finalizedTxData = await babyHealthContract.callTx.getRoleFromNFT(nftId);
+
   logger.info(
     `Transaction ${finalizedTxData.public.txId} added in block ${finalizedTxData.public.blockHeight}`
   );
-  
-  // Extract and display the role token
-  if (finalizedTxData.private && finalizedTxData.private.output && finalizedTxData.private.output.value) {
-    const roleToken = finalizedTxData.private.output.value[0];
-    
+
+  // Extract and display the role-based NFT
+  if (
+    finalizedTxData.private &&
+    finalizedTxData.private.output &&
+    finalizedTxData.private.output.value
+  ) {
+    const roleNFT = finalizedTxData.private.output.value[0];
+
     logger.info("---------------------- ");
-    logger.info("Role Token Data:");
-    
+    logger.info("Role-Based NFT Data:");
+
     if (Array.isArray(finalizedTxData.private.output.value)) {
       const values = finalizedTxData.private.output.value;
-      formatRoleTokenData(values);
+      formatRoleBasedNFTData(values);
     }
-    
+
     logger.info("---------------------- ");
   } else {
-    logger.info("No role token data found");
+    logger.info("No role-based NFT data found");
   }
-  
+
   return finalizedTxData.public;
 };
 
@@ -510,14 +535,16 @@ export function setLogger(_logger: Logger) {
 const hexToString = (hex: string): string => {
   try {
     // Remove any '0x' prefix if present
-    const cleanHex = hex.startsWith('0x') ? hex.slice(2) : hex;
-    
+    const cleanHex = hex.startsWith("0x") ? hex.slice(2) : hex;
+
     // Convert hex to bytes and then to string
-    const bytes = new Uint8Array(cleanHex.match(/.{1,2}/g)?.map(byte => parseInt(byte, 16)) || []);
-    
+    const bytes = new Uint8Array(
+      cleanHex.match(/.{1,2}/g)?.map((byte) => parseInt(byte, 16)) || []
+    );
+
     // Convert to string and trim null bytes
     const str = new TextDecoder().decode(bytes);
-    return str.replace(/\0/g, '').trim();
+    return str.replace(/\0/g, "").trim();
   } catch (error) {
     return hex; // Return original hex if conversion fails
   }
@@ -534,7 +561,7 @@ const bytesToString = (bytes: Uint8Array): string => {
         break;
       }
     }
-    
+
     // Only decode the actual data portion
     const actualData = bytes.slice(0, dataLength);
     const str = new TextDecoder().decode(actualData);
@@ -545,27 +572,27 @@ const bytesToString = (bytes: Uint8Array): string => {
 };
 
 // Helper function to format role token data
-const formatRoleTokenData = (values: any[]): void => {
+const formatRoleBasedNFTData = (values: any[]): void => {
   if (values.length >= 4) {
-    const fieldNames = ['Recipient', 'Role', 'Child DID', 'Valid Until'];
-    
+    const fieldNames = ["Child ID", "Recipient", "Role", "Valid Until"];
+
     logger.info("📋 Role Token Details:");
     logger.info("=".repeat(50));
-    
+
     values.forEach((value, index) => {
       if (index < fieldNames.length) {
         const fieldName = fieldNames[index];
         if (value instanceof Uint8Array) {
           const hexValue = toHex(value);
           const stringValue = bytesToString(value);
-          
+
           logger.info(`${fieldName}:`);
           logger.info(`  Full Hex (32 bytes): ${hexValue}`);
           logger.info(`  Decoded String: "${stringValue}"`);
           logger.info(`  String Length: ${stringValue.length} characters`);
-          
+
           // Add some context based on field type
-          if (fieldName === 'Valid Until' && stringValue) {
+          if (fieldName === "Valid Until" && stringValue) {
             try {
               const date = new Date(stringValue);
               if (!isNaN(date.getTime())) {
