@@ -65,6 +65,12 @@ export const configureProviders = async (
       | "generateNFTId"
       | "generateRoleBasedNFT"
       | "getRoleFromNFT"
+      | "generateCSet"
+      | "getAESKeyFromCSet"
+      | "generateAccessPolicy"
+      | "getRangeFromAccessPolicy"
+      | "generateDatum"
+      | "getDataFromDatum"
     >(contractConfig.zkConfigPath),
     proofProvider: httpClientProofProvider(config.proofServer),
     walletProvider: walletAndMidnightProvider,
@@ -287,6 +293,213 @@ export const getRoleFromNFT = async (
     logger.info("---------------------- ");
   } else {
     logger.info("No role-based NFT data found");
+  }
+
+  return finalizedTxData.public;
+};
+
+export const generateCSet = async (
+  babyHealthContract: DeployedBabyHealthContract,
+  nftId: Uint8Array,
+  AESkey: Uint8Array
+): Promise<FinalizedTxData> => {
+  logger.info("Generating CSet...");
+  const finalizedTxData = await babyHealthContract.callTx.generateCSet(nftId, AESkey);
+  logger.info(
+    `Transaction ${finalizedTxData.public.txId} added in block ${finalizedTxData.public.blockHeight}`
+  );
+  return finalizedTxData.public;
+};
+
+export const getAESKeyFromCSet = async (
+  babyHealthContract: DeployedBabyHealthContract,
+  nftId: Uint8Array
+): Promise<FinalizedTxData> => {
+  logger.info("Getting CSet from NFT...");
+  const finalizedTxData = await babyHealthContract.callTx.getAESKeyFromCSet(nftId);
+  logger.info(
+    `Transaction ${finalizedTxData.public.txId} added in block ${finalizedTxData.public.blockHeight}`
+  );
+
+  if (finalizedTxData.private?.output?.value) {
+    logger.info("📋 AES Key Details:");
+    logger.info("=".repeat(50));
+    
+    // Try to extract the AES key from the data
+    const values = finalizedTxData.private.output.value;
+    
+    if (Array.isArray(values) && values.length > 0) {
+      // Log all available values for debugging
+      logger.info(`Found ${values.length} values in the output`);
+      
+      values.forEach((value, index) => {
+        if (value instanceof Uint8Array) {
+          const hexValue = toHex(value);
+          const stringValue = bytesToString(value);
+          
+          logger.info(`Value [${index}]:`);
+          logger.info(`  Hex: ${hexValue}`);
+          logger.info(`  String: "${stringValue}"`);
+          logger.info(`  Length: ${value.length} bytes`);
+          logger.info("");
+        } else {
+          logger.info(`Value [${index}]: ${value}`);
+        }
+      });
+      
+      // Try to identify the AES key (usually the first or second value)
+      const aesKey = values[0] || values[1];
+      if (aesKey instanceof Uint8Array) {
+        logger.info("✅ Extracted AES Key:");
+        logger.info(`  Hex: ${toHex(aesKey)}`);
+        logger.info(`  String: "${bytesToString(aesKey)}"`);
+        logger.info(`  Length: ${aesKey.length} bytes`);
+      }
+    } else {
+      logger.info("No valid AES key data found");
+    }
+    
+    logger.info("=".repeat(50));
+  } else {
+    logger.info("No private output data found");
+  }
+
+  return finalizedTxData.public;
+};
+
+export const generateAccessPolicy = async (
+  babyHealthContract: DeployedBabyHealthContract,
+  nftId: Uint8Array,
+  rights: Uint8Array,
+  expiry: Uint8Array
+): Promise<FinalizedTxData> => {
+  logger.info("Generating Access Policy..."); 
+  const finalizedTxData = await babyHealthContract.callTx.generateAccessPolicy(nftId, rights, expiry);
+  logger.info(
+    `Transaction ${finalizedTxData.public.txId} added in block ${finalizedTxData.public.blockHeight}`
+  );
+  return finalizedTxData.public;
+};
+
+export const getRangeFromAccessPolicy = async (
+  babyHealthContract: DeployedBabyHealthContract,
+  nftId: Uint8Array
+): Promise<FinalizedTxData> => {
+  logger.info("Getting Access Policy from NFT...");
+  const finalizedTxData = await babyHealthContract.callTx.getRangeFromAccessPolicy(nftId);
+  logger.info(
+    `Transaction ${finalizedTxData.public.txId} added in block ${finalizedTxData.public.blockHeight}`
+  );
+
+  if (finalizedTxData.private?.output?.value) {
+    logger.info("📋 Access Policy Details:");
+    logger.info("=".repeat(50));
+    
+    // Try to extract the AES key from the data
+    const values = finalizedTxData.private.output.value;
+    
+    if (Array.isArray(values) && values.length > 0) {
+      // Log all available values for debugging
+      logger.info(`Found ${values.length} values in the output`);
+      
+      values.forEach((value, index) => {
+        if (value instanceof Uint8Array) {
+          const hexValue = toHex(value);
+          const stringValue = bytesToString(value);
+          
+          logger.info(`Value [${index}]:`);
+          logger.info(`  Hex: ${hexValue}`);
+          logger.info(`  String: "${stringValue}"`);
+          logger.info(`  Length: ${value.length} bytes`);
+          logger.info("");
+        } else {
+          logger.info(`Value [${index}]: ${value}`);
+        }
+      });
+      
+      // Try to identify the AES key (usually the first or second value)
+      const accessPolicy = values[0] || values[1];
+      if (accessPolicy instanceof Uint8Array) {
+        logger.info("✅ Extracted Access Policy:");
+        logger.info(`  Hex: ${toHex(accessPolicy)}`);
+        logger.info(`  String: "${bytesToString(accessPolicy)}"`);
+        logger.info(`  Length: ${accessPolicy.length} bytes`);
+      }
+    } else {
+      logger.info("No valid Access Policy data found");
+    }
+    
+    logger.info("=".repeat(50));
+  } else {
+    logger.info("No private output data found");
+  }
+  return finalizedTxData.public;
+};
+
+export const generateDatum = async (
+  babyHealthContract: DeployedBabyHealthContract,
+  nftId: Uint8Array,
+  CID: Uint8Array
+): Promise<FinalizedTxData> => {
+  logger.info("Generating Data...");
+  const finalizedTxData = await babyHealthContract.callTx.generateDatum(nftId, CID);
+  logger.info(
+    `Transaction ${finalizedTxData.public.txId} added in block ${finalizedTxData.public.blockHeight}`
+  );
+  return finalizedTxData.public;
+};
+
+export const getDataFromDatum = async (
+  babyHealthContract: DeployedBabyHealthContract,
+  nftId: Uint8Array
+): Promise<FinalizedTxData> => {
+  logger.info("Getting Datum from NFT...");
+  const finalizedTxData = await babyHealthContract.callTx.getDataFromDatum(nftId);
+  logger.info(
+    `Transaction ${finalizedTxData.public.txId} added in block ${finalizedTxData.public.blockHeight}`
+  );
+
+  if (finalizedTxData.private?.output?.value) {
+    logger.info("📋 Datum Details:");
+    logger.info("=".repeat(50));
+    
+    // Try to extract the AES key from the data
+    const values = finalizedTxData.private.output.value;
+    
+    if (Array.isArray(values) && values.length > 0) {
+      // Log all available values for debugging
+      logger.info(`Found ${values.length} values in the output`);
+      
+      values.forEach((value, index) => {
+        if (value instanceof Uint8Array) {
+          const hexValue = toHex(value);
+          const stringValue = bytesToString(value);
+          
+          logger.info(`Value [${index}]:`);
+          logger.info(`  Hex: ${hexValue}`);
+          logger.info(`  String: "${stringValue}"`);
+          logger.info(`  Length: ${value.length} bytes`);
+          logger.info("");
+        } else {
+          logger.info(`Value [${index}]: ${value}`);
+        }
+      });
+      
+      // Try to identify the AES key (usually the first or second value)
+      const datum = values[0] || values[1];
+      if (datum instanceof Uint8Array) {
+        logger.info("✅ Extracted Datum:");
+        logger.info(`  Hex: ${toHex(datum)}`);
+        logger.info(`  String: "${bytesToString(datum)}"`);
+        logger.info(`  Length: ${datum.length} bytes`);
+      }
+    } else {
+      logger.info("No valid Datum data found");
+    }
+    
+    logger.info("=".repeat(50));
+  } else {
+    logger.info("No private output data found");
   }
 
   return finalizedTxData.public;
@@ -621,4 +834,22 @@ const formatRoleBasedNFTData = (values: any[]): void => {
       }
     });
   }
+};
+
+const fromCSet = (values: any[]): void => {
+  const fieldNames = ["AESKey"];
+  logger.info("📋 C-Set Details:");
+  logger.info("=".repeat(50));
+  values.forEach((v, i) => {
+    if (i < fieldNames.length ){
+      const field = fieldNames[i];
+      const value = values[i];
+      const hex = toHex(value);
+      const str = bytesToString(value);      // just in case it’s printable
+      logger.info(`${field}:`);
+      logger.info(`  Hex (32 bytes): ${hex}`);
+      logger.info(`  UTF-8 string : "${str}"`);
+      logger.info(`  Length       : ${value.length} bytes\n`);
+    }
+  });
 };

@@ -41,7 +41,13 @@ You can do one of the following:
   2. Generate NFT ID
   3. Generate role-based NFT
   4. Get role from NFT
-  5. Exit
+  5. Generate CSet Hash
+  6. Get AES key from CSet
+  7. Generate Access Policy
+  8. Get Access Range from Access Policy
+  9. Generate Datum
+  10. Get data CID from Datum
+  11. Exit
 Which would you like to do? `;
 
 const join = async (
@@ -122,7 +128,7 @@ const mainLoop = async (
         break;
       case "2":
         const paramRecipient = await rli.question("Enter recipient: ");
-        const paramRole = await rli.question("Enter role: ");
+        const paramRole = await rli.question("Enter role (custodian/admin/pediatrician/researcher): ");
         await api.generateNFTId(
           babyHealthContract,
           stringToBytes32(paramRecipient),
@@ -132,7 +138,9 @@ const mainLoop = async (
       case "3":
         const nftId = await rli.question("Enter NFT ID: ");
         const recipient = await rli.question("Enter recipient: ");
-        const role = await rli.question("Enter role: ");
+        const role = await rli.question(
+          "Enter role(parent/admin/pediatrician/researcher): "
+        );
         const childId = await rli.question("Enter child ID: ");
         const validUntil = await rli.question("Enter valid until: ");
         await api.generateRoleBasedNFT(
@@ -153,6 +161,59 @@ const mainLoop = async (
         logger.info(`Role-based NFT: ${roleNFT}`);
         break;
       case "5":
+        const nftId5 = await rli.question("Enter NFT ID: ");
+        const AESkey = await rli.question("Enter AES key: ");
+        await api.generateCSet(
+          babyHealthContract,
+          stringToBytes32(nftId5),
+          stringToBytes32(AESkey)
+        );
+        break;
+      case "6":
+        const nftId6 = await rli.question("Enter NFT ID: ");
+        await api.getAESKeyFromCSet(
+          babyHealthContract,
+          stringToBytes32(nftId6)
+        );
+        // The API function now handles all the detailed AES key logging
+        break;
+      case "7":
+        const nftId7 = await rli.question("Enter NFT ID: ");
+        const rights = await rli.question("Enter Rights (personal/full/zk): ");
+        const expiry = await rli.question("Enter expiry: ");
+        await api.generateAccessPolicy(
+          babyHealthContract,
+          stringToBytes32(nftId7),
+          stringToBytes32(rights),
+          stringToBytes32(expiry)
+        );
+        break;
+      case "8":
+        const nftId8 = await rli.question("Enter NFT ID: ");
+        const range = await api.getRangeFromAccessPolicy(
+          babyHealthContract,
+          stringToBytes32(nftId8)
+        );
+        logger.info(`Access range: ${range}`);
+        break;
+      case "9":
+        const nftId9 = await rli.question("Enter NFT ID: ");
+        const CID = await rli.question("Enter CID: ");
+        await api.generateDatum(
+          babyHealthContract,
+          stringToBytes32(nftId9),
+          stringToBytes32(CID)
+        );
+        break;
+      case "10":
+        const nftId10 = await rli.question("Enter NFT ID: ");
+        const datum = await api.getDataFromDatum(
+          babyHealthContract,
+          stringToBytes32(nftId10)
+        );
+        logger.info(`Data CID: ${datum}`);
+        break;
+      case "11":
         logger.info("Exiting...");
         return;
       default:

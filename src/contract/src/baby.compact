@@ -83,3 +83,72 @@ export circuit generateRoleBasedNFT(
 export circuit getRoleFromNFT(nftId: Bytes<32>): RoleNFT {
   return roleNFTs.lookup(disclose(nftId));
 }
+
+struct CSet {
+  nftId: Bytes<32>,
+  AESkey: Bytes<32>
+}
+
+export ledger cSets: Map<Bytes<32>, CSet>;
+
+// Add cSet to the ledger mapping nftId <=> cSet
+export circuit generateCSet(nftId: Bytes<32>, AESkey: Bytes<32>): [] {
+  round.increment(1);
+  const cSet = CSet {
+    nftId: disclose(nftId),
+    AESkey: disclose(AESkey)
+  };
+  cSets.insert(disclose(nftId), cSet);
+}
+
+// Get cSet from the ledger mapping nftId <=> cSet
+export circuit getAESKeyFromCSet(nftId: Bytes<32>): CSet {
+  return cSets.lookup(disclose(nftId));
+}
+
+struct AccessPolicy{
+  nftId: Bytes<32>,
+  rights : Bytes<32>,
+  expiry : Bytes<32>
+}
+
+export ledger accessPolicies : Map<Bytes<32>, AccessPolicy>;
+
+export circuit generateAccessPolicy(nftId: Bytes<32>, rights: Bytes<32>, expiry: Bytes<32>): [] {
+  round.increment(1);
+  const accessPolicy = AccessPolicy {
+    nftId: disclose(nftId),
+    rights: disclose(rights),
+    expiry: disclose(expiry)
+  };
+  accessPolicies.insert(disclose(nftId), accessPolicy);
+}
+
+// Get access policy from the ledger mapping nftId <=> accessPolicy
+export circuit getRangeFromAccessPolicy(nftId: Bytes<32>): AccessPolicy {
+  return accessPolicies.lookup(disclose(nftId));
+}
+
+struct Datum {
+  nftId: Bytes<32>,
+  CID : Bytes<32>
+}
+
+export ledger data : Map<Bytes<32>, Datum>;
+
+export circuit generateDatum(nftId: Bytes<32>, CID: Bytes<32>): [] {
+  round.increment(1);
+  const datum = Datum {
+    nftId: disclose(nftId),
+    CID: disclose(CID)
+  };
+  data.insert(disclose(nftId), datum);
+}
+
+export circuit getDataFromDatum(nftId: Bytes<32>): Datum {
+  return data.lookup(disclose(nftId));
+}
+
+
+
+
