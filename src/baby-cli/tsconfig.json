@@ -1,5 +1,8 @@
 {
-  "include": ["src/**/*.ts"],
+  "include": [
+    "src/**/*.ts",
+    "../../../xo-baby/xo-baby-backend/src/midnight/index.d.ts"
+  ],
   "compilerOptions": {
     "rootDir": "src",
     "outDir": "dist",

@@ -127,12 +127,14 @@ const mainLoop = async (
         );
         break;
       case "2":
-        const paramRecipient = await rli.question("Enter recipient: ");
-        const paramRole = await rli.question("Enter role (custodian/admin/pediatrician/researcher): ");
+        const firstname = await rli.question("Enter firstname: ");
+        const lastname = await rli.question("Enter lastname: ");
+        const email = await rli.question("Enter email: ");
         await api.generateNFTId(
           babyHealthContract,
-          stringToBytes32(paramRecipient),
-          stringToBytes32(paramRole)
+          stringToBytes32(firstname),
+          stringToBytes32(lastname),
+          stringToBytes32(email)
         );
         break;
       case "3":

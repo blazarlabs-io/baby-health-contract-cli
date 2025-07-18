@@ -31,11 +31,14 @@ constructor(initNonce: Bytes<32>) {
 // create child did according to child's name, dob, gender
 export circuit createChildId(name: Bytes<32>, birthDate: Bytes<32>, gender: Bytes<32>): Bytes<32> {
     round.increment(1);
-    const childId = persistentHash<Vector<4, Bytes<32>>>([
+    nonce = evolveNonce(round, nonce);
+
+    const childId = persistentHash<Vector<5, Bytes<32>>>([
         pad(32, "baby:child:id:"),
         name,
         birthDate,
-        gender
+        gender,
+        nonce
     ]);
     return childId;
 }
@@ -51,12 +54,13 @@ export circuit createChildId(name: Bytes<32>, birthDate: Bytes<32>, gender: Byte
 // }
 
 // Generate NFT ID according to the parameters
-export circuit generateNFTId(recipient: Bytes<32>, role: Bytes<32>): Bytes<32> {
+export circuit generateNFTId(firstname: Bytes<32>, lastname: Bytes<32>, email: Bytes<32>): Bytes<32> {
   round.increment(1);
-  const tokenId = persistentHash<Vector<3, Bytes<32>>>([
-    pad(32, "role:token:"),
-    recipient,
-    role
+  const tokenId = persistentHash<Vector<4, Bytes<32>>>([
+    pad(32, "baby:nft:"),
+    firstname,
+    lastname,
+    email
   ]);
   return tokenId;
 }
@@ -149,6 +153,9 @@ export circuit getDataFromDatum(nftId: Bytes<32>): Datum {
   return data.lookup(disclose(nftId));
 }
 
-
+//remove roleNFT from the ledger mapping nftId <=> RoleNFT
+export circuit removeRoleNFT(nftId: Bytes<32>): [] {
+  roleNFTs.remove(disclose(nftId));
+}
 
 
