@@ -22,6 +22,7 @@ import {
   type BabyHealthPrivateState,
   witnesses,
 } from "@midnight-ntwrk/baby-contract";
+import { log } from "node:console";
 
 let logger: Logger;
 
@@ -244,6 +245,10 @@ const buildWallet = async (
   rli: Interface
 ): Promise<{ wallet: Promise<(Wallet & Resource) | null>; seed: string }> => {
   if (config instanceof StandaloneConfig) {
+    console.log("-----------------------------------");
+    console.log("wallet built in standaloneconfig");
+    console.log("-----------------------------------");
+
     return {
       wallet: api.buildWalletAndWaitForFunds(
         config,
@@ -253,6 +258,7 @@ const buildWallet = async (
       seed: GENESIS_MINT_WALLET_SEED,
     };
   }
+
   while (true) {
     const choice = await rli.question(WALLET_LOOP_QUESTION);
     switch (choice) {
@@ -293,6 +299,11 @@ export const run = async (
   _logger: Logger,
   dockerEnv?: DockerComposeEnvironment
 ): Promise<void> => {
+  console.log("Starting baby health CLI...");
+  console.log("Config: ", config);
+  console.log("_logger: ", _logger);
+  console.log("dockerEnv: ", dockerEnv);
+
   logger = _logger;
   api.setLogger(_logger);
   const rli = createInterface({ input, output, terminal: true });
@@ -301,6 +312,8 @@ export const run = async (
 
   if (dockerEnv !== undefined) {
     env = await dockerEnv.up();
+
+    console.log("config: ", env);
 
     if (config instanceof StandaloneConfig) {
       config.indexer = mapContainerPort(env, config.indexer, "baby-indexer");
