@@ -38,17 +38,15 @@ Which would you like to do? `;
 
 const MAIN_LOOP_QUESTION = `
 You can do one of the following:
-  1. Create Baby ID
+  1. Create Child ID
   2. Generate NFT ID
   3. Generate role-based NFT
   4. Get role from NFT
-  5. Generate CSet Hash
-  6. Get AES key from CSet
-  7. Generate Access Policy
-  8. Get Access Range from Access Policy
-  9. Generate Datum
-  10. Get data CID from Datum
-  11. Exit
+  5. Generate Child NFT
+  6. Get data from Child NFT
+  7. Remove role-based NFT
+  8. Remove Child NFT
+  9. Exit
 Which would you like to do? `;
 
 const join = async (
@@ -140,17 +138,13 @@ const mainLoop = async (
         break;
       case "3":
         const nftId = await rli.question("Enter NFT ID: ");
-        const recipient = await rli.question("Enter recipient: ");
         const role = await rli.question(
           "Enter role(parent/admin/pediatrician/researcher): "
         );
-        const childId = await rli.question("Enter child ID: ");
         const validUntil = await rli.question("Enter valid until: ");
         await api.generateRoleBasedNFT(
           babyHealthContract,
           stringToBytes32(nftId),
-          stringToBytes32(childId),
-          stringToBytes32(recipient),
           stringToBytes32(role),
           stringToBytes32(validUntil)
         );
@@ -164,59 +158,40 @@ const mainLoop = async (
         logger.info(`Role-based NFT: ${roleNFT}`);
         break;
       case "5":
-        const nftId5 = await rli.question("Enter NFT ID: ");
+        const childId = await rli.question("Enter Child ID: ");
+        const CID = await rli.question("Enter IPFS CID: ");
         const AESkey = await rli.question("Enter AES key: ");
-        await api.generateCSet(
+        await api.generateChildNFT(
           babyHealthContract,
-          stringToBytes32(nftId5),
+          stringToBytes32(childId),
+          stringToBytes32(CID),
           stringToBytes32(AESkey)
         );
         break;
       case "6":
-        const nftId6 = await rli.question("Enter NFT ID: ");
-        await api.getAESKeyFromCSet(
+        const childIdForData = await rli.question("Enter Child ID: ");
+        await api.getDataFromChildNFT(
           babyHealthContract,
-          stringToBytes32(nftId6)
+          stringToBytes32(childIdForData)
         );
-        // The API function now handles all the detailed AES key logging
         break;
       case "7":
-        const nftId7 = await rli.question("Enter NFT ID: ");
-        const rights = await rli.question("Enter Rights (personal/full/zk): ");
-        const expiry = await rli.question("Enter expiry: ");
-        await api.generateAccessPolicy(
+        const nftIdToRemove = await rli.question("Enter NFT ID to remove: ");
+        await api.removeRoleNFT(
           babyHealthContract,
-          stringToBytes32(nftId7),
-          stringToBytes32(rights),
-          stringToBytes32(expiry)
+          stringToBytes32(nftIdToRemove)
         );
         break;
       case "8":
-        const nftId8 = await rli.question("Enter NFT ID: ");
-        const range = await api.getRangeFromAccessPolicy(
-          babyHealthContract,
-          stringToBytes32(nftId8)
+        const childIdToRemove = await rli.question(
+          "Enter Child ID to remove: "
         );
-        logger.info(`Access range: ${range}`);
+        await api.removeChildNFT(
+          babyHealthContract,
+          stringToBytes32(childIdToRemove)
+        );
         break;
       case "9":
-        const nftId9 = await rli.question("Enter NFT ID: ");
-        const CID = await rli.question("Enter CID: ");
-        await api.generateDatum(
-          babyHealthContract,
-          stringToBytes32(nftId9),
-          stringToBytes32(CID)
-        );
-        break;
-      case "10":
-        const nftId10 = await rli.question("Enter NFT ID: ");
-        const datum = await api.getDataFromDatum(
-          babyHealthContract,
-          stringToBytes32(nftId10)
-        );
-        logger.info(`Data CID: ${datum}`);
-        break;
-      case "11":
         logger.info("Exiting...");
         return;
       default:
